@@ -26,7 +26,7 @@ def build_hr_agent() -> AssistantAgent:
     token = st.secrets["HF_TOKEN"]
 
     model_client = OpenAIChatCompletionClient(
-        model="meta-llama/Llama-3.1-8B-Instruct",
+        model="MiniMaxAI/MiniMax-M2.7",
         base_url="https://router.huggingface.co/v1",
         api_key=token,
         model_info={
