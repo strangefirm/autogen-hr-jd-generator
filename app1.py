@@ -155,19 +155,23 @@ if generate or "jd" in st.session_state:
             output = st.empty()
 
             with st.spinner("Qwen HR agent is writing the JD..."):
+            try:
                 jd = asyncio.run(
-                    stream_jd(
-                        build_task(
-                            job_role,
-                            company,
-                            location,
-                            experience,
-                            employment_type,
-                            skills,
-                        ),
-                        output,
-                    )
-                )
+                stream_jd(
+                    build_task(
+                    job_role,
+                    company,
+                    location,
+                    experience,
+                    employment_type,
+                    skills,
+                ),
+                output,
+            )
+        )
+            except Exception as e:
+            st.error(f"Model API error: {e}")
+            st.stop()
 
             st.session_state["jd"] = jd
             st.session_state["job_role"] = job_role
