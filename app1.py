@@ -4,10 +4,8 @@ import os
 import streamlit as st
 from autogen_agentchat.agents import AssistantAgent
 from autogen_agentchat.messages import ModelClientStreamingChunkEvent
+from autogen_core.models import ModelFamily
 from autogen_ext.models.openai import OpenAIChatCompletionClient
-from dotenv import load_dotenv
-
-load_dotenv()
 
 HR_SYSTEM_MESSAGE = """You are an experienced HR recruiter at a technology company.
 You write clear, inclusive and attractive job descriptions (JDs).
@@ -25,15 +23,25 @@ Write the Markdown directly. Do not wrap it in a code block."""
 
 
 def build_hr_agent() -> AssistantAgent:
+    token = st.secrets["HF_TOKEN"]
+
     model_client = OpenAIChatCompletionClient(
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        api_key=os.getenv("OPENAI_API_KEY"),
+        model="Qwen/Qwen2.5-7B-Instruct:fastest",
+        base_url="https://router.huggingface.co/v1",
+        api_key=token,
+        model_info={
+            "vision": False,
+            "function_calling": False,
+            "json_output": False,
+            "family": ModelFamily.UNKNOWN,
+        },
     )
+
     return AssistantAgent(
         name="hr_agent",
         model_client=model_client,
         system_message=HR_SYSTEM_MESSAGE,
-        model_client_stream=True,  # emit tokens as they are generated
+        model_client_stream=True,
     )
 
 
@@ -51,15 +59,16 @@ def build_task(job_role, company, location, experience, employment_type, skills)
 async def stream_jd(task: str, placeholder) -> str:
     agent = build_hr_agent()
     jd = ""
+
     async for event in agent.run_stream(task=task):
         if isinstance(event, ModelClientStreamingChunkEvent):
             jd += event.content
             placeholder.markdown(jd + "▌")
+
     placeholder.markdown(jd)
     return jd
 
 
-# Minimal 3D look: soft shadows, small hover lift and vibrant colors
 CSS_3D = """
 <style>
 .stApp {
@@ -101,35 +110,68 @@ st.html(CSS_3D)
 
 with st.container(key="hero"):
     st.title("📝 HR Agent: Job Description Generator")
-    st.caption("Built with AutoGen AgentChat + Streamlit")
+    st.caption("Built with AutoGen AgentChat + Streamlit + Qwen")
 
 with st.sidebar:
     st.header("Job details")
+
     job_role = st.text_input("Job role", "Junior Python Developer")
     company = st.text_input("Company name", "TechNova Solutions")
     location = st.text_input("Location", "Chennai, India (Hybrid)")
-    experience = st.selectbox("Experience", ["0-1 years", "1-3 years", "3-5 years", "5-8 years", "8+ years"])
-    employment_type = st.selectbox("Employment type", ["Full-time", "Internship", "Contract"])
+
+    experience = st.selectbox(
+        "Experience",
+        ["0-1 years", "1-3 years", "3-5 years", "5-8 years", "8+ years"],
+    )
+
+    employment_type = st.selectbox(
+        "Employment type",
+        ["Full-time", "Internship", "Contract"],
+    )
+
     skills = st.text_area(
         "Key skills",
         "Python, OOP, Git, SQL, REST APIs, Flask/Django basics, unit testing",
     )
-    generate = st.button("Generate JD", type="primary", use_container_width=True, key="generate")
 
-if not os.getenv("OPENAI_API_KEY"):
-    st.error("OPENAI_API_KEY is not set. Add it to a .env file next to app.py.")
+    generate = st.button(
+        "Generate JD",
+        type="primary",
+        use_container_width=True,
+        key="generate",
+    )
+
+
+if "HF_TOKEN" not in st.secrets:
+    st.error("HF_TOKEN is missing. Add it in Streamlit Cloud Secrets.")
     st.stop()
 
+
 if generate or "jd" in st.session_state:
+
     with st.container(key="jd_card"):
+
         if generate:
             output = st.empty()
-            with st.spinner("HR agent is writing the JD..."):
+
+            with st.spinner("Qwen HR agent is writing the JD..."):
                 jd = asyncio.run(
-                    stream_jd(build_task(job_role, company, location, experience, employment_type, skills), output)
+                    stream_jd(
+                        build_task(
+                            job_role,
+                            company,
+                            location,
+                            experience,
+                            employment_type,
+                            skills,
+                        ),
+                        output,
+                    )
                 )
+
             st.session_state["jd"] = jd
             st.session_state["job_role"] = job_role
+
         else:
             st.markdown(st.session_state["jd"])
 
