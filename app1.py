@@ -1,6 +1,5 @@
 import asyncio
 import os
-hf auth login
 import streamlit as st
 from autogen_agentchat.agents import AssistantAgent
 from autogen_agentchat.messages import ModelClientStreamingChunkEvent
