@@ -1,3 +1,4 @@
+streamlit>=1.40
 autogen-agentchat
 autogen-ext[openai]
 python-dotenv
