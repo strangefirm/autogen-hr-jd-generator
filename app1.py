@@ -6,7 +6,6 @@ from autogen_agentchat.messages import ModelClientStreamingChunkEvent
 from autogen_core.models import ModelFamily
 from autogen_ext.models.openai import OpenAIChatCompletionClient
 from transformers import pipeline
-
 pipe = pipeline("image-text-to-text", model="Qwen/Qwen3.8-Flash-Next")
 messages = [
     {
